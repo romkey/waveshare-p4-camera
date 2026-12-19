@@ -5,7 +5,7 @@
 [![Case](https://github.com/romkey/waveshare-p4-camera/actions/workflows/case.yml/badge.svg)](https://github.com/romkey/waveshare-p4-camera/actions/workflows/case.yml)
 [![ESPHome version](https://img.shields.io/badge/ESPHome-2026.12.0%2B-000000?logo=esphome)](https://esphome.io)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-compatible-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
-[![Chip](https://img.shields.io/badge/chip-ESP32--P4-E7352C?logo=espressif&logoColor=white)](https://www.espressif.com/en/products/socs/esp32-p4)
+[![Chip](https://img.shields.io/badge/chip-ESP32--P4-4B5563?logo=espressif&logoColor=white)](https://www.espressif.com/en/products/socs/esp32-p4)
 [![OpenSCAD](https://img.shields.io/badge/OpenSCAD-case-F9D72C?logo=openscad&logoColor=black)](case/p4-camera-case.scad)
 [![Printable: STL and 3MF](https://img.shields.io/badge/printable-STL%20%7C%203MF-blue)](case/README.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -17,6 +17,9 @@ module into a Home Assistant camera, with the ESPHome
 
 It uses ESPHome's native `mipi_csi` component, which first ships in **ESPHome 2026.12.0**. Until 2026.12.0 is
 released, use the beta (the CI and Docker Compose file pin `2026.12.0b3`).
+
+> **AI disclaimer:** The code and documentation in this repository were written by an AI (Claude), with a human
+> directing and reviewing the work.
 
 ## Hardware
 
