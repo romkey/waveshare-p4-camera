@@ -2,9 +2,12 @@
 
 [![ESPHome](https://github.com/romkey/waveshare-p4-camera/actions/workflows/esphome.yml/badge.svg)](https://github.com/romkey/waveshare-p4-camera/actions/workflows/esphome.yml)
 [![Lint](https://github.com/romkey/waveshare-p4-camera/actions/workflows/lint.yml/badge.svg)](https://github.com/romkey/waveshare-p4-camera/actions/workflows/lint.yml)
+[![Case](https://github.com/romkey/waveshare-p4-camera/actions/workflows/case.yml/badge.svg)](https://github.com/romkey/waveshare-p4-camera/actions/workflows/case.yml)
 [![ESPHome version](https://img.shields.io/badge/ESPHome-2026.12.0%2B-000000?logo=esphome)](https://esphome.io)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-compatible-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
-[![Chip](https://img.shields.io/badge/chip-ESP32--P4-E7352C?logo=espressif&logoColor=white)](https://www.espressif.com/en/products/socs/esp32-p4)
+[![Chip](https://img.shields.io/badge/chip-ESP32--P4-4B5563?logo=espressif&logoColor=white)](https://www.espressif.com/en/products/socs/esp32-p4)
+[![OpenSCAD](https://img.shields.io/badge/OpenSCAD-case-F9D72C?logo=openscad&logoColor=black)](case/p4-camera-case.scad)
+[![Printable: STL and 3MF](https://img.shields.io/badge/printable-STL%20%7C%203MF-blue)](case/README.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 An [ESPHome](https://esphome.io) firmware that turns a
@@ -15,13 +18,16 @@ module into a Home Assistant camera, with the ESPHome
 It uses ESPHome's native `mipi_csi` component, which first ships in **ESPHome 2026.12.0**. Until 2026.12.0 is
 released, use the beta (the CI and Docker Compose file pin `2026.12.0b3`).
 
+> **AI disclaimer:** The code and documentation in this repository were written by an AI (Claude), with a human
+> directing and reviewing the work.
+
 ## Hardware
 
-| Part                     | Notes                                                                            |
-| ------------------------ | -------------------------------------------------------------------------------- |
-| Waveshare ESP32-P4-Nano  | ESP32-P4, 32 MB PSRAM, 32 MB flash, ESP32-C6 for Wi-Fi over SDIO                  |
-| OV5647 camera module     | Raspberry Pi–style OV5647 module with its own oscillator                         |
-| Camera cable or adapter  | Depends on the camera; see the note below                                         |
+| Part                    | Notes                                                            |
+| ----------------------- | ---------------------------------------------------------------- |
+| Waveshare ESP32-P4-Nano | ESP32-P4, 32 MB PSRAM, 32 MB flash, ESP32-C6 for Wi-Fi over SDIO |
+| OV5647 camera module    | Raspberry Pi–style OV5647 module with its own oscillator         |
+| Camera cable or adapter | Depends on the camera; see the note below                        |
 
 > [!IMPORTANT]
 > **Check the camera's connector before you buy.** The ESP32-P4-Nano's camera socket is the full-size Raspberry Pi
@@ -40,11 +46,20 @@ released, use the beta (the CI and Docker Compose file pin `2026.12.0b3`).
 
 Pins used by the board file:
 
-| Function               | GPIO                                                  |
-| ---------------------- | ----------------------------------------------------- |
-| Camera SCCB (I2C) SDA  | GPIO7                                                 |
-| Camera SCCB (I2C) SCL  | GPIO8                                                 |
-| ESP32-C6 SDIO          | CLK 18, CMD 19, D0 14, D1 15, D2 16, D3 17, reset 54  |
+| Function              | GPIO                                                 |
+| --------------------- | ---------------------------------------------------- |
+| Camera SCCB (I2C) SDA | GPIO7                                                |
+| Camera SCCB (I2C) SCL | GPIO8                                                |
+| ESP32-C6 SDIO         | CLK 18, CMD 19, D0 14, D1 15, D2 16, D3 17, reset 54 |
+
+## 3D-printed case
+
+[![The case on its leg](case/images/assembly_leg.png)](case/README.md)
+
+[`case/`](case/README.md) has a snap-together case for the Nano and Seeed Studio's OV5647-67 FOV camera module, made for
+watching a 3D printer. It mounts with snap-in magnets, on a tall leg with a fixed or tilting head, on 2020 extrusion, or
+on GoPro-style mounts. The OpenSCAD source, STL and 3MF files are included. It has not been test-printed yet, so print
+the small fit test first.
 
 ## Repository layout
 
@@ -58,6 +73,10 @@ examples/
   esp32-p4-nano-ov5647.yaml        Board file that pulls packages from GitHub
   esp32-p4-nano-ov5647-local.yaml  Board file that includes ../packages (this checkout)
   secrets.yaml.example             Template for secrets.yaml
+case/                     3D-printed case
+  p4-camera-case.scad     OpenSCAD source for every part
+  stl/, 3mf/              Printable files, built from the source
+  check.py                Fit, mesh and up-to-date checks
 docker-compose.yml        ESPHome dashboard for building/flashing the examples
 ```
 
@@ -107,16 +126,16 @@ tag. Docker Desktop on macOS cannot reach USB serial ports, so do the first flas
 
 Once flashed, the device is discovered by the ESPHome integration. It provides:
 
-| Entity                    | Type          | What it does                                           |
-| ------------------------- | ------------- | ------------------------------------------------------ |
-| Camera                    | camera        | Live view and snapshots in Home Assistant              |
-| Camera Streaming          | binary sensor | On while someone is streaming                          |
-| Camera Frame Rate         | sensor        | Measured frames per second (10 s window)               |
-| Camera Frame Size         | sensor        | Size of the last JPEG frame (diagnostic)               |
-| Camera Frames Captured    | sensor        | Frames encoded since boot (diagnostic)                 |
-| Camera Settings           | text sensor   | The compiled-in resolution/format/quality/frame rate   |
-| Restart, Restart (Safe Mode) | button     | Device control                                         |
-| Uptime, Chip Temperature, Wi-Fi Signal, IP Address, SSID, MAC, ESPHome Version | sensors | Diagnostics |
+| Entity                                                                         | Type          | What it does                                         |
+| ------------------------------------------------------------------------------ | ------------- | ---------------------------------------------------- |
+| Camera                                                                         | camera        | Live view and snapshots in Home Assistant            |
+| Camera Streaming                                                               | binary sensor | On while someone is streaming                        |
+| Camera Frame Rate                                                              | sensor        | Measured frames per second (10 s window)             |
+| Camera Frame Size                                                              | sensor        | Size of the last JPEG frame (diagnostic)             |
+| Camera Frames Captured                                                         | sensor        | Frames encoded since boot (diagnostic)               |
+| Camera Settings                                                                | text sensor   | The compiled-in resolution/format/quality/frame rate |
+| Restart, Restart (Safe Mode)                                                   | button        | Device control                                       |
+| Uptime, Chip Temperature, Wi-Fi Signal, IP Address, SSID, MAC, ESPHome Version | sensors       | Diagnostics                                          |
 
 The camera is also served over plain HTTP, which works with Frigate, go2rtc, VLC, browsers, or Home Assistant's
 *MJPEG IP Camera* integration:
@@ -132,17 +151,17 @@ ESPHome's `mipi_csi` component sets the camera up at compile time and does not y
 quality or flips. So they cannot be Home Assistant number/switch entities yet. Set them as substitutions in your
 device file and reflash:
 
-| Substitution                | Default    | Options                                                    |
-| --------------------------- | ---------- | ---------------------------------------------------------- |
+| Substitution                | Default    | Options                                                   |
+| --------------------------- | ---------- | --------------------------------------------------------- |
 | `camera_resolution`         | `1280x960` | `800x640`, `800x800`, `800x1280`, `1280x960`, `1920x1080` |
-| `camera_pixel_format`       | `RGB565`   | `RGB565`, `RGB888`, `YUV422`, `GRAYSCALE`                  |
-| `camera_jpeg_quality`       | `"40"`     | `10` (small) to `100` (best)                               |
-| `camera_framerate`          | `10 fps`   | 1 to 60 fps, whole numbers, limited by the sensor mode     |
-| `camera_idle_framerate`     | `0.1 fps`  | 0 to 1 fps when nobody is streaming                        |
-| `camera_frame_buffer_count` | `"2"`      | 1 to 3                                                     |
-| `camera_stream_port`        | `"8080"`   | MJPEG stream port                                          |
-| `camera_snapshot_port`      | `"8081"`   | Snapshot port                                              |
-| `camera_name`               | `Camera`   | Entity name prefix                                         |
+| `camera_pixel_format`       | `RGB565`   | `RGB565`, `RGB888`, `YUV422`, `GRAYSCALE`                 |
+| `camera_jpeg_quality`       | `"40"`     | `10` (small) to `100` (best)                              |
+| `camera_framerate`          | `10 fps`   | 1 to 60 fps, whole numbers, limited by the sensor mode    |
+| `camera_idle_framerate`     | `0.1 fps`  | 0 to 1 fps when nobody is streaming                       |
+| `camera_frame_buffer_count` | `"2"`      | 1 to 3                                                    |
+| `camera_stream_port`        | `"8080"`   | MJPEG stream port                                         |
+| `camera_snapshot_port`      | `"8081"`   | Snapshot port                                             |
+| `camera_name`               | `Camera`   | Entity name prefix                                        |
 
 The OV5647 driver has no 1280x720 mode; ESPHome refuses resolutions the sensor cannot capture. Auto exposure and
 white balance come from the ESP32-P4 ISP.
@@ -178,10 +197,11 @@ Left unset, the image is the right way round: text in view reads normally.
 
 ## CI and linting
 
-| Workflow                                                   | What it checks                                                           |
-| ---------------------------------------------------------- | ------------------------------------------------------------------------ |
-| [`lint.yml`](.github/workflows/lint.yml)                   | `yamllint --strict` on all YAML; `markdownlint-cli2` on Markdown         |
-| [`esphome.yml`](.github/workflows/esphome.yml)             | `esphome config` on both examples with the pinned and latest ESPHome; `esphome compile` of the local example, with the firmware uploaded as an artifact; also runs weekly |
+| Workflow                                       | What it checks                                                                                                                                                            |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [`lint.yml`](.github/workflows/lint.yml)       | `yamllint --strict` on all YAML; `markdownlint-cli2` on Markdown                                                                                                          |
+| [`esphome.yml`](.github/workflows/esphome.yml) | `esphome config` on both examples with the pinned and latest ESPHome; `esphome compile` of the local example, with the firmware uploaded as an artifact; also runs weekly |
+| [`case.yml`](.github/workflows/case.yml)       | Case parts fit and snap, and the STL/3MF files match the source                                                                                                           |
 
 The GitHub example is validated against the commit under test, not `main`: CI rewrites its `url`/`ref` first.
 [Dependabot](.github/dependabot.yml) keeps the GitHub Actions and the Compose image up to date.

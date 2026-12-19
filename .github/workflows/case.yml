@@ -1,0 +1,42 @@
+---
+name: Case
+
+on:
+  push:
+    branches: [main]
+    paths: ["case/**", ".github/workflows/case.yml"]
+  pull_request:
+    paths: ["case/**", ".github/workflows/case.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  OPENSCAD_IMAGE: openscad/openscad:dev.2026-12-14
+
+jobs:
+  check:
+    name: Check fit, meshes and generated files
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: case/requirements.txt
+      - run: pip install -r case/requirements.txt
+      - run: docker pull --quiet "$OPENSCAD_IMAGE"
+      - name: Check the case
+        working-directory: case
+        run: |
+          export OPENSCAD="docker run --rm --user $(id -u):$(id -g) -v $PWD:/case -w /case $OPENSCAD_IMAGE openscad"
+          make check
+      - name: Upload printable files
+        uses: actions/upload-artifact@v7
+        with:
+          name: p4-camera-case
+          path: |
+            case/stl/
+            case/3mf/

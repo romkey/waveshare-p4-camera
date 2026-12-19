@@ -17,3 +17,6 @@ secrets.yaml
 
 # Editor backups
 *~
+
+# Case check output
+case/.build/

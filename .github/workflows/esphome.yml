@@ -29,11 +29,13 @@ jobs:
           - esp32-p4-nano-ov5647.yaml
         esphome: [pinned, latest]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
+          # No requirements.txt here; key the cache on this file instead
+          cache-dependency-path: .github/workflows/esphome.yml
       - name: Install ESPHome
         run: |
           if [ "${{ matrix.esphome }}" = "pinned" ]; then
@@ -65,11 +67,13 @@ jobs:
     needs: config
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
+          # No requirements.txt here; key the cache on this file instead
+          cache-dependency-path: .github/workflows/esphome.yml
       - run: pip install "esphome==${ESPHOME_VERSION}"
       - run: cp examples/secrets.yaml.example examples/secrets.yaml
       - name: Cache ESP-IDF toolchain
@@ -85,7 +89,7 @@ jobs:
         working-directory: examples
         run: esphome compile esp32-p4-nano-ov5647-local.yaml
       - name: Upload firmware
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: firmware-esp32-p4-nano-ov5647
           path: |
