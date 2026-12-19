@@ -34,7 +34,7 @@ jobs:
           export OPENSCAD="docker run --rm --user $(id -u):$(id -g) -v $PWD:/case -w /case $OPENSCAD_IMAGE openscad"
           make check
       - name: Upload printable files
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: p4-camera-case
           path: |
