@@ -165,7 +165,7 @@ module rail_2d(d = 0) {
 module rail() {
   difference() {
     union() {
-      translate([0, 0, base_t]) linear_extrude(total_z - base_t) rail_2d();
+      translate([0, 0, base_t]) linear_extrude(shoe_front + 1 - base_t) rail_2d();
       hull() {              // stop
         translate([-1, -shoe_w / 2, shoe_front + 0.1])
           cube([1 + rail_h, shoe_w, total_z - shoe_front - 1.1]);
@@ -320,10 +320,10 @@ module shoe(depth) {
     translate([0.3, -shoe_w / 2, 0]) cube([depth - 0.3, shoe_w, shoe_l]);
     translate([0, 0, -1]) linear_extrude(shoe_l + 2) {
       rail_2d(gap);
-      translate([0, -rail_top / 2 - gap]) square([0.31, rail_top]);
+      // Flat floor, at exactly the tongue's inner face
+      translate([rail_h - 0.5, -rail_top / 2 - gap])
+        square([shoe_floor - rail_h + 0.5, rail_top + 2 * gap]);
     }
-    translate([rail_h, -rail_top / 2 - gap, -1])
-      cube([0.3, rail_top + 2 * gap, shoe_l + 2]);
   }
   rotate([90, 0, 0]) translate([0, 0, -5]) linear_extrude(10)
     polygon([[shoe_floor, shoe_l - 1], [shoe_floor, detent - 1.3], [shoe_floor - 0.8, detent - 0.5],

@@ -3,7 +3,7 @@
 
 - clash_* parts must be empty: assembled parts and boards do not overlap
 - hold_* parts must not be empty: the snaps catch when parts are pulled apart
-- every printable part is one watertight body sitting on z = 0
+- every committed STL/3MF is one watertight body sitting on z = 0
 - stl/ and 3mf/ match what the OpenSCAD source produces now
 
 Needs OpenSCAD with the Manifold backend (2024 or later) and
@@ -36,10 +36,11 @@ def render(part):
         cwd=HERE, capture_output=True, text=True, check=False,
     )
     log = run.stdout + run.stderr
-    if "WARNING" in log or "ERROR" in log:
-        raise RuntimeError(log)
+    # Newer versions report this as an error, so look for it first
     if "top level object is empty" in log:
         return None
+    if "WARNING" in log or "ERROR" in log:
+        raise RuntimeError(log)
     if run.returncode or not out.exists():
         raise RuntimeError(log or f"exit code {run.returncode}")
     return trimesh.load(out, force="mesh")
@@ -52,23 +53,30 @@ def same(a, b):
 def check(part):
     mesh = render(part)
     if part.startswith("clash_"):
-        return [] if mesh is None else [f"parts overlap at {mesh.bounds.round(2).tolist()}"]
+        # Faces that only touch can come out as a flat, zero-volume sheet
+        touching = mesh is None or abs(mesh.volume) < 0.001
+        return [] if touching else [f"parts overlap at {mesh.bounds.round(2).tolist()}"]
     if part.startswith("hold_"):
-        return ["snap does not catch"] if mesh is None else []
+        return ["snap does not catch"] if mesh is None or mesh.volume < 0.01 else []
     if mesh is None:
         return ["part is empty"]
+    # Be strict about the committed files, which are what gets printed. Some
+    # OpenSCAD versions add zero-thickness folds where solids meet, so the
+    # fresh render is only compared with them by size and volume.
     problems = []
-    if not mesh.is_watertight:
-        problems.append("not watertight")
-    if mesh.body_count != 1:
-        problems.append(f"{mesh.body_count} separate bodies")
-    if abs(mesh.bounds[0][2]) > 0.01:
-        problems.append("does not sit on z = 0")
     for kind in ("stl", "3mf"):
         path = HERE / kind / f"{part}.{kind}"
         if not path.exists():
             problems.append(f"{kind} is missing; run make")
-        elif not same(mesh, trimesh.load(path, force="mesh")):
+            continue
+        saved = trimesh.load(path, force="mesh")
+        if not saved.is_watertight:
+            problems.append(f"{kind} is not watertight")
+        if saved.body_count != 1:
+            problems.append(f"{kind} has {saved.body_count} separate bodies")
+        if abs(saved.bounds[0][2]) > 0.01:
+            problems.append(f"{kind} does not sit on z = 0")
+        if not same(mesh, saved):
             problems.append(f"{kind} is out of date; run make")
     return problems
 
