@@ -77,7 +77,7 @@ jobs:
       - run: pip install "esphome==${ESPHOME_VERSION}"
       - run: cp examples/secrets.yaml.example examples/secrets.yaml
       - name: Cache ESP-IDF toolchain
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             ~/.esphome
