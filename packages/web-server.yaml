@@ -1,0 +1,20 @@
+---
+# ESPHome web_server v3 with entities grouped by function.
+
+web_server:
+  version: 3
+  port: 80
+  auth:
+    username: admin
+    password: !secret web_server_password
+    type: digest
+  sorting_groups:
+    - id: sg_camera
+      name: Camera
+      sorting_weight: 10
+    - id: sg_network
+      name: Network
+      sorting_weight: 20
+    - id: sg_device
+      name: Device
+      sorting_weight: 30

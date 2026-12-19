@@ -1,0 +1,67 @@
+---
+# Waveshare ESP32-P4-Nano + OV5647 MIPI-CSI camera for Home Assistant.
+#
+# Needs ESPHome 2026.12.0 or newer and a secrets.yaml next to this file
+# (copy secrets.yaml.example).
+# This version includes the packages from this repository checkout, for
+# development and CI. Build it from the examples/ folder.
+
+substitutions:
+  name: p4-camera
+  friendly_name: P4 Camera
+  # Camera tuning: see packages/camera-ov5647.yaml for every option.
+  camera_resolution: 1280x960
+  camera_framerate: 10 fps
+  camera_jpeg_quality: "60"
+  camera_pixel_format: YUV422
+
+packages:
+  base: !include ../packages/base.yaml
+  web_server: !include ../packages/web-server.yaml
+  wifi: !include ../packages/wifi.yaml
+  camera: !include ../packages/camera-ov5647.yaml
+
+# ---------------------------------------------------------------------------
+# Waveshare ESP32-P4-Nano board definition
+# ---------------------------------------------------------------------------
+
+esp32:
+  variant: esp32p4
+  # The module has 32 MB of flash, but ESPHome only allows OTA above
+  # 16 MB with experimental IDF features enabled, so declare 16 MB.
+  flash_size: 16MB
+  # Most ESP32-P4-Nano boards sold so far carry pre-v3 (engineering
+  # sample) silicon. Set this to false if your chip is revision v3.0+;
+  # the boot log prints the revision.
+  engineering_sample: false
+  framework:
+    type: esp-idf
+
+# Do not set "logger: hardware_uart: UART0" to get logs on the USB-C
+# port: with this camera setup the firmware then resets during boot and
+# an OTA update silently rolls back. Read logs over Wi-Fi instead.
+
+# 32 MB of on-package PSRAM; mipi_csi needs it for frame buffers.
+psram:
+  mode: hex
+  speed: 200MHz
+
+# Wi-Fi and Bluetooth come from the on-board ESP32-C6 over SDIO.
+esp32_hosted:
+  type: sdio
+  variant: ESP32C6
+  clk_pin: GPIO18
+  cmd_pin: GPIO19
+  d0_pin: GPIO14
+  d1_pin: GPIO15
+  d2_pin: GPIO16
+  d3_pin: GPIO17
+  reset_pin: GPIO54
+
+# SCCB (camera control) shares the board's main I2C bus, which also
+# reaches the MIPI-CSI connector.
+i2c:
+  - id: camera_i2c
+    sda: GPIO7
+    scl: GPIO8
+    frequency: 400kHz

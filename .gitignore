@@ -1,0 +1,19 @@
+# ESPHome build output and caches
+.esphome/
+**/.esphome/
+.pioenvs/
+.piolibdeps/
+
+# Real credentials
+secrets.yaml
+
+# Editors / OS
+.vscode/
+.idea/
+.DS_Store
+
+# ESPHome dashboard state (includes a private key)
+.device-builder*
+
+# Editor backups
+*~

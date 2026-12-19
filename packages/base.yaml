@@ -1,0 +1,69 @@
+---
+# Core device setup shared by every build: API, OTA, logging and
+# diagnostic entities for Home Assistant.
+#
+# Substitutions used (override them in your device file):
+#   name, friendly_name
+
+substitutions:
+  name: p4-camera
+  friendly_name: P4 Camera
+  log_level: INFO
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  min_version: 2026.12.0
+  name_add_mac_suffix: false
+  project:
+    name: romkey.waveshare-p4-camera
+    version: "1.0.0"
+
+logger:
+  level: ${log_level}
+
+api:
+  encryption:
+    key: !secret api_encryption_key
+
+ota:
+  - platform: esphome
+    # Reuses the API encryption key; no separate OTA password needed.
+    encryption: {}
+
+safe_mode:
+
+button:
+  - platform: restart
+    name: Restart
+    id: button_restart
+    entity_category: config
+    web_server:
+      sorting_group_id: sg_device
+  - platform: safe_mode
+    name: Restart (Safe Mode)
+    entity_category: config
+    web_server:
+      sorting_group_id: sg_device
+
+sensor:
+  - platform: uptime
+    name: Uptime
+    entity_category: diagnostic
+    update_interval: 60s
+    web_server:
+      sorting_group_id: sg_device
+  - platform: internal_temperature
+    name: Chip Temperature
+    entity_category: diagnostic
+    update_interval: 60s
+    web_server:
+      sorting_group_id: sg_device
+
+text_sensor:
+  - platform: version
+    name: ESPHome Version
+    hide_timestamp: true
+    entity_category: diagnostic
+    web_server:
+      sorting_group_id: sg_device

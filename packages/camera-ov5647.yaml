@@ -1,0 +1,138 @@
+---
+# OV5647 MIPI-CSI camera on an ESP32-P4, using ESPHome's mipi_csi
+# component (ESPHome 2026.12.0 or newer).
+#
+# The board file must provide an i2c bus with the id ${camera_i2c_id}
+# wired to the camera connector's SCCB lines, and PSRAM.
+#
+# mipi_csi settings are fixed at compile time. Change them with the
+# substitutions below and reflash; the camera has no runtime setters yet.
+
+substitutions:
+  camera_name: Camera
+  camera_i2c_id: camera_i2c
+  camera_sccb_frequency: 400kHz
+  # OV5647 modes: 800x640, 800x800, 800x1280, 1280x960, 1920x1080
+  camera_resolution: 1280x960
+  # RGB565, RGB888, YUV422 or GRAYSCALE (fed to the hardware JPEG encoder)
+  camera_pixel_format: RGB565
+  # 10 (smallest file) .. 100 (best quality)
+  camera_jpeg_quality: "40"
+  # Frames per second while Home Assistant or a browser is streaming
+  camera_framerate: 10 fps
+  # Frames per second when nobody is streaming (0 to stop the sensor)
+  camera_idle_framerate: 0.1 fps
+  camera_frame_buffer_count: "2"
+  camera_stream_port: "8080"
+  camera_snapshot_port: "8081"
+
+# horizontal_flip and vertical_flip are deliberately not set. The OV5647
+# driver's modes start mirrored, and its Bayer order is fixed for that
+# state: setting either flip (even to false) shifts the colour pattern by
+# one pixel and gives green skin, purple whites and speckled noise.
+mipi_csi:
+  id: ov5647_camera
+  name: ${camera_name}
+  sensor: OV5647
+  i2c_id: ${camera_i2c_id}
+  sccb_frequency: ${camera_sccb_frequency}
+  resolution: ${camera_resolution}
+  pixel_format: ${camera_pixel_format}
+  jpeg_quality: ${camera_jpeg_quality}
+  framerate: ${camera_framerate}
+  idle_framerate: ${camera_idle_framerate}
+  frame_buffer_count: ${camera_frame_buffer_count}
+  on_stream_start:
+    - binary_sensor.template.publish:
+        id: camera_streaming
+        state: true
+  on_stream_stop:
+    - binary_sensor.template.publish:
+        id: camera_streaming
+        state: false
+  on_image:
+    - lambda: |-
+        id(camera_frame_count) += 1;
+        id(camera_last_frame_bytes) = image.length;
+
+# MJPEG stream and single JPEG snapshot over plain HTTP, for browsers,
+# Frigate, go2rtc, or Home Assistant's "MJPEG IP Camera" integration:
+#   http://<device>:${camera_stream_port}/
+#   http://<device>:${camera_snapshot_port}/
+esp32_camera_web_server:
+  - port: ${camera_stream_port}
+    mode: stream
+  - port: ${camera_snapshot_port}
+    mode: snapshot
+
+globals:
+  - id: camera_frame_count
+    type: uint32_t
+    initial_value: "0"
+  - id: camera_last_frame_bytes
+    type: uint32_t
+    initial_value: "0"
+
+binary_sensor:
+  - platform: template
+    id: camera_streaming
+    name: ${camera_name} Streaming
+    icon: mdi:cctv
+    web_server:
+      sorting_group_id: sg_camera
+
+sensor:
+  - platform: template
+    name: ${camera_name} Frame Rate
+    icon: mdi:filmstrip
+    unit_of_measurement: fps
+    accuracy_decimals: 1
+    state_class: measurement
+    update_interval: 10s
+    web_server:
+      sorting_group_id: sg_camera
+    lambda: |-
+      static uint32_t last_count = 0;
+      static uint32_t last_ms = 0;
+      const uint32_t now = millis();
+      const uint32_t count = id(camera_frame_count);
+      float fps = 0.0f;
+      if (last_ms != 0 && now > last_ms) {
+        fps = (count - last_count) * 1000.0f / (now - last_ms);
+      }
+      last_count = count;
+      last_ms = now;
+      return fps;
+  - platform: template
+    name: ${camera_name} Frame Size
+    icon: mdi:file-image
+    unit_of_measurement: kB
+    accuracy_decimals: 1
+    state_class: measurement
+    entity_category: diagnostic
+    update_interval: 10s
+    web_server:
+      sorting_group_id: sg_camera
+    lambda: return id(camera_last_frame_bytes) / 1024.0f;
+  - platform: template
+    name: ${camera_name} Frames Captured
+    icon: mdi:counter
+    state_class: total_increasing
+    accuracy_decimals: 0
+    entity_category: diagnostic
+    update_interval: 60s
+    web_server:
+      sorting_group_id: sg_camera
+    lambda: return id(camera_frame_count);
+
+text_sensor:
+  - platform: template
+    name: ${camera_name} Settings
+    icon: mdi:camera-settings
+    entity_category: diagnostic
+    update_interval: 1h
+    web_server:
+      sorting_group_id: sg_camera
+    lambda: |-
+      return {"OV5647 ${camera_resolution} ${camera_pixel_format} "
+              "q${camera_jpeg_quality} ${camera_framerate}"};

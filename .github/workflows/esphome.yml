@@ -1,0 +1,94 @@
+---
+name: ESPHome
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly, to catch breaking changes in new ESPHome releases
+    - cron: "17 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # mipi_csi first ships in ESPHome 2026.12.0
+  ESPHOME_VERSION: "2026.12.0b3"
+
+jobs:
+  config:
+    name: Validate ${{ matrix.file }} (${{ matrix.esphome }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        file:
+          - esp32-p4-nano-ov5647-local.yaml
+          - esp32-p4-nano-ov5647.yaml
+        esphome: [pinned, latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install ESPHome
+        run: |
+          if [ "${{ matrix.esphome }}" = "pinned" ]; then
+            pip install "esphome==${ESPHOME_VERSION}"
+          else
+            pip install --pre --upgrade esphome
+          fi
+          esphome version
+      - name: Create CI secrets
+        run: cp examples/secrets.yaml.example examples/secrets.yaml
+      - name: Point the remote example at this commit
+        if: matrix.file == 'esp32-p4-nano-ov5647.yaml'
+        # The remote example pulls packages from GitHub. Validate against the
+        # commit under test (from this repository) instead of main.
+        env:
+          REPO: ${{ github.event.pull_request.head.repo.full_name || github.repository }}
+          SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          f="examples/${{ matrix.file }}"
+          sed -i "s|url: https://github.com/romkey/waveshare-p4-camera|url: https://github.com/${REPO}|" "$f"
+          sed -i "s|ref: main|ref: ${SHA}|" "$f"
+          grep -A3 "url:" "$f"
+      - name: esphome config
+        working-directory: examples
+        run: esphome config ${{ matrix.file }}
+
+  compile:
+    name: Compile firmware
+    needs: config
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install "esphome==${ESPHOME_VERSION}"
+      - run: cp examples/secrets.yaml.example examples/secrets.yaml
+      - name: Cache ESP-IDF toolchain
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.esphome
+            ~/.espressif
+            ~/.cache/esphome
+          key: esphome-${{ env.ESPHOME_VERSION }}-${{ hashFiles('packages/**', 'examples/*.yaml') }}
+          restore-keys: esphome-${{ env.ESPHOME_VERSION }}-
+      - name: esphome compile
+        working-directory: examples
+        run: esphome compile esp32-p4-nano-ov5647-local.yaml
+      - name: Upload firmware
+        uses: actions/upload-artifact@v4
+        with:
+          name: firmware-esp32-p4-nano-ov5647
+          path: |
+            examples/.esphome/build/p4-camera/build/firmware.factory.bin
+            examples/.esphome/build/p4-camera/build/firmware.ota.bin
+          if-no-files-found: warn
