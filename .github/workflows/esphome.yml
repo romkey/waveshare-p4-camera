@@ -34,6 +34,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          # No requirements.txt here; key the cache on this file instead
+          cache-dependency-path: .github/workflows/esphome.yml
       - name: Install ESPHome
         run: |
           if [ "${{ matrix.esphome }}" = "pinned" ]; then
@@ -70,6 +72,8 @@ jobs:
         with:
           python-version: "3.12"
           cache: pip
+          # No requirements.txt here; key the cache on this file instead
+          cache-dependency-path: .github/workflows/esphome.yml
       - run: pip install "esphome==${ESPHOME_VERSION}"
       - run: cp examples/secrets.yaml.example examples/secrets.yaml
       - name: Cache ESP-IDF toolchain
