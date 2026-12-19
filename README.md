@@ -2,9 +2,12 @@
 
 [![ESPHome](https://github.com/romkey/waveshare-p4-camera/actions/workflows/esphome.yml/badge.svg)](https://github.com/romkey/waveshare-p4-camera/actions/workflows/esphome.yml)
 [![Lint](https://github.com/romkey/waveshare-p4-camera/actions/workflows/lint.yml/badge.svg)](https://github.com/romkey/waveshare-p4-camera/actions/workflows/lint.yml)
+[![Case](https://github.com/romkey/waveshare-p4-camera/actions/workflows/case.yml/badge.svg)](https://github.com/romkey/waveshare-p4-camera/actions/workflows/case.yml)
 [![ESPHome version](https://img.shields.io/badge/ESPHome-2026.12.0%2B-000000?logo=esphome)](https://esphome.io)
 [![Home Assistant](https://img.shields.io/badge/Home%20Assistant-compatible-41BDF5?logo=homeassistant&logoColor=white)](https://www.home-assistant.io)
 [![Chip](https://img.shields.io/badge/chip-ESP32--P4-E7352C?logo=espressif&logoColor=white)](https://www.espressif.com/en/products/socs/esp32-p4)
+[![OpenSCAD](https://img.shields.io/badge/OpenSCAD-case-F9D72C?logo=openscad&logoColor=black)](case/p4-camera-case.scad)
+[![Printable: STL and 3MF](https://img.shields.io/badge/printable-STL%20%7C%203MF-blue)](case/README.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
 An [ESPHome](https://esphome.io) firmware that turns a
@@ -46,6 +49,15 @@ Pins used by the board file:
 | Camera SCCB (I2C) SCL  | GPIO8                                                 |
 | ESP32-C6 SDIO          | CLK 18, CMD 19, D0 14, D1 15, D2 16, D3 17, reset 54  |
 
+## 3D-printed case
+
+[![The case on its leg](case/images/assembly_leg.png)](case/README.md)
+
+[`case/`](case/README.md) has a snap-together case for the Nano and Seeed Studio's OV5647-67 FOV camera module, made for
+watching a 3D printer. It mounts with snap-in magnets, on a tall leg with a fixed or tilting head, on 2020 extrusion, or
+on GoPro-style mounts. The OpenSCAD source, STL and 3MF files are included. It has not been test-printed yet, so print
+the small fit test first.
+
 ## Repository layout
 
 ```text
@@ -58,6 +70,10 @@ examples/
   esp32-p4-nano-ov5647.yaml        Board file that pulls packages from GitHub
   esp32-p4-nano-ov5647-local.yaml  Board file that includes ../packages (this checkout)
   secrets.yaml.example             Template for secrets.yaml
+case/                     3D-printed case
+  p4-camera-case.scad     OpenSCAD source for every part
+  stl/, 3mf/              Printable files, built from the source
+  check.py                Fit, mesh and up-to-date checks
 docker-compose.yml        ESPHome dashboard for building/flashing the examples
 ```
 
@@ -182,6 +198,7 @@ Left unset, the image is the right way round: text in view reads normally.
 | ---------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`lint.yml`](.github/workflows/lint.yml)                   | `yamllint --strict` on all YAML; `markdownlint-cli2` on Markdown         |
 | [`esphome.yml`](.github/workflows/esphome.yml)             | `esphome config` on both examples with the pinned and latest ESPHome; `esphome compile` of the local example, with the firmware uploaded as an artifact; also runs weekly |
+| [`case.yml`](.github/workflows/case.yml)                   | Case parts fit and snap, and the STL/3MF files match the source          |
 
 The GitHub example is validated against the commit under test, not `main`: CI rewrites its `url`/`ref` first.
 [Dependabot](.github/dependabot.yml) keeps the GitHub Actions and the Compose image up to date.
